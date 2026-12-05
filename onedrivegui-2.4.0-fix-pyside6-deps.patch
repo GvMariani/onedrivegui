@@ -1,0 +1,12 @@
+diff -rupN OneDriveGUI-2.4.0.old/pyproject.toml OneDriveGUI-2.4.0/pyproject.toml
+--- OneDriveGUI-2.4.0.old/pyproject.toml	2026-10-24 18:51:27.000000000 +0200
++++ OneDriveGUI-2.4.0/pyproject.toml	2026-12-04 17:59:31.914373532 +0100
+@@ -6,7 +6,7 @@ readme = "README.md"
+ requires-python = ">=3.8"
+ license-files = ["LICENSE"]
+ dependencies = [
+-    "PySide6_Essentials",
++    "PySide6",
+     "requests",
+ ]
+ 

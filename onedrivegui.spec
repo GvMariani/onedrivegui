@@ -2,27 +2,29 @@
 
 Summary:	A simple GUI for OneDrive Linux client, with multi-account support
 Name:	onedrivegui
-Version:	1.3.2
-Release:	2
-License:	GPLv3+
+Version:	2.4.0
+Release:	1
+License:	GPL-3.0-or-later
 Group:	Graphical desktop/KDE
 Url:		https://github.com/bpozdena/OneDriveGUI
 Source0:	https://github.com/bpozdena/OneDriveGUI/archive/v%{version}/%{sname}-%{version}.tar.gz
-Patch0:	onedrivegui-1.2.1-fix-python-shebang.patch
-#Patch1:	onedrivegui-1.3.0-refactor-logging-levels.patch
-#Patch2:	onedrivegui-1.3.0-update-tray-and-tooltip-only-if-needed.patch
-BuildRequires:	imagemagick
+Patch0:	onedrivegui-2.4.0-fix-python-shebang.patch
+Patch1:	onedrivegui-2.4.0-fix-pyside6-deps.patch
+#BuildRequires:	imagemagick
 BuildRequires:	pkgconfig(python3)
-BuildRequires:	python%{pyver}dist(pip)
-BuildRequires:	python%{pyver}dist(pyside6)
-BuildRequires:	python%{pyver}dist(requests)
-BuildRequires:	python%{pyver}dist(urllib3)
+BuildRequires:	python%{py_ver}dist(pip)
+BuildRequires:	python%{py_ver}dist(pyproject-api)
+BuildRequires:	python%{py_ver}dist(pyproject-metadata)
+BuildRequires:	python%{py_ver}dist(pyside6)
+BuildRequires:	python%{py_ver}dist(requests)
+BuildRequires:	python%{py_ver}dist(setuptools)
+BuildRequires:	python%{py_ver}dist(urllib3)
 BuildArch:	noarch
-Requires:	onedrive
-Requires:	pyside6
-Requires:	shiboken6
-Requires:	python%{pyver}dist(requests)
-Requires:	python%{pyver}dist(urllib3)
+Requires:		onedrive >= 2.5.11
+Requires:		pyside6
+Requires:		shiboken6
+#Requires:	python%%{py_ver}dist(requests)
+Requires:		python%{py_ver}dist(urllib3)
 
 %description
 A simple GUI for OneDrive Linux client, with multi-account support.
@@ -44,51 +46,43 @@ Feature highlights:
 
 %files
 %license LICENSE
-%{_bindir}/%{name}
-%{_libdir}/%{sname}/
-%{_datadir}/applications/*%{sname}.desktop
-%{_datadir}/pixmaps/*%{name}*
-%{_iconsdir}/hicolor/*/apps/*.png
-#{python_sitelib}/%%{sname}-%%{version}*-info
-#{python_sitelib}/%%{sname}/
+%{_bindir}/onedrive-gui
+%{_datadir}/applications/%{sname}.desktop
+%{_metainfodir}/io.github.bpozdena.%{name}.metainfo.xml
+%{_iconsdir}/hicolor/*/apps/%{sname}.png
+%{python_sitelib}/onedrive_gui/
+%{python_sitelib}/onedrive_gui-%{version}.dist-info
 
 #-----------------------------------------------------------------------------
 
 %prep
-%autosetup -p1 -n OneDriveGUI-1.3.2
+%autosetup -p1 -n %{sname}-%{version}
 
 
 %build
-# No setuptools support: nothing to do
+%py_build
 
 
 %install
-# No setuptools support: install manually
-# Install main script and resources
-install -dpm 0755 %{buildroot}%{_libdir}/%{sname}
-install -Dm 0755 src/%{sname}.py %{buildroot}%{_libdir}/%{sname}/%{sname}.py
-cp -ra src/{resources,ui} %{buildroot}%{_libdir}/%{sname}/
+%py_install
 
-# Install "binary"
-install -dpm 0755 %{buildroot}%{_bindir}
-ln -fs %{_libdir}/%{sname}/%{sname}.py %{buildroot}%{_bindir}/%{name}
-
-# Install more icons
-for d in 16 32 48 64 72 128 256
+# The setuptools puts images, metainfo and .deskop files in %%{python_sitelib}: 
+# place them in their right places
+# Icons
+for d in 16 32 48 64 96 128 256
 do
 	install -dm 0755 %{buildroot}%{_iconsdir}/hicolor/${d}x${d}/apps
-	magick src/resources/images/%{sname}.png -scale ${d}x${d} \
-		%{buildroot}%{_iconsdir}/hicolor/${d}x${d}/apps/%{name}.png
+	cp src/onedrive_gui/resources/images/hicolor/${d}x${d}/apps/%{sname}.png \
+		%{buildroot}%{_iconsdir}/hicolor/${d}x${d}/apps/
 done
-install -dm 0755 %{buildroot}%{_datadir}/pixmaps/
-magick -background none src/resources/images/%{sname}.png \
-	-scale 32x32 %{buildroot}%{_datadir}/pixmaps/%{name}.xpm
 
-# Fix and install .desktop file from sources
-desktop-file-install \
-	--set-key="Exec" --set-value="%{name}" \
-	--set-key="Icon" --set-value="%{name}" \
-	--remove-key="Path" \
-	--add-category="Network" \
-	--dir %{buildroot}%{_datadir}/applications \
-	src/resources/%{sname}.desktop
+# Desktop file
+install -dm 0755 %{buildroot}%{_datadir}/applications
+cp src/onedrive_gui/resources/%{sname}.desktop %{buildroot}%{_datadir}/applications/
+
+# Metainfo file
+install -dm 0755 %{buildroot}%{_metainfodir}
+cp src/onedrive_gui/resources/io.github.bpozdena.%{name}.metainfo.xml %{buildroot}%{_metainfodir}/
+
+# Fix perms
+chmod +x %{buildroot}%{python_sitelib}/onedrive_gui/%{sname}.py
